@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amanah</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#14201E">
+<style>
+:root{--bg:#14201E;--card:#1E302C;--line:#33504A;--sand:#D8B26A;--text:#F1EDE3;--mute:#A9B8B2;--ok:#7BC48A;--bad:#E08A6B}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:480px;margin:0 auto;padding:20px 18px 60px}
+h1{font-size:2rem;margin:.2em 0 0;letter-spacing:.02em}
+h2{font-size:1.25rem;margin:0 0 .4em}
+.tag{color:var(--sand);margin:0 0 1.2em}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
+button,.btn{display:block;width:100%;padding:14px;border:0;border-radius:12px;background:var(--sand);color:#1a1a14;font:600 1rem inherit;font-family:inherit;text-align:center;text-decoration:none;margin-top:12px}
+button.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+button:disabled{opacity:.4}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sand);outline-offset:2px}
+label{display:flex;gap:10px;align-items:flex-start;margin:10px 0}
+input[type=checkbox]{width:22px;height:22px;margin-top:3px;accent-color:var(--sand)}
+img{width:100%;border-radius:10px;margin-top:10px}
+.mute{color:var(--mute);font-size:.9rem}
+.res{border-left:4px solid var(--ok);padding-left:12px}
+.res.bad{border-color:var(--bad)}
+.hide{display:none}
+.steps{display:flex;gap:6px;margin:8px 0 0}
+.steps i{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.steps i.on{background:var(--sand)}
+</style>
+</head>
+<body>
+<main>
+<h1>Amanah <span lang="ar">أمانة</span></h1>
+<p class="tag">The desert is a trust. Leave it as you found it.</p>
+<div class="steps" id="steps"><i></i><i></i><i></i><i></i></div>
+
+<section id="s0" class="card">
+<h2>Our promise</h2>
+<label><input type="checkbox" class="pl"> I will take all my litter with me.</label>
+<label><input type="checkbox" class="pl"> I will stay on existing tracks and keep off vegetation.</label>
+<label><input type="checkbox" class="pl"> I will only light fires where it is allowed.</label>
+<label><input type="checkbox" id="consent"> I agree to share my photo and location for this check.</label>
+<button id="go" disabled>Start camping</button>
+</section>
+
+<section id="s1" class="card hide">
+<h2>Check in</h2>
+<p class="mute">Take a photo of your campsite as you found it. We save your location too.</p>
+<input type="file" id="f1" accept="image/*" capture="environment" class="hide">
+<button id="p1">Take check-in photo</button>
+<img id="i1" alt="Check-in photo" class="hide">
+<p class="mute" id="loc"></p>
+<button id="n1" class="hide">Save and enjoy your stay</button>
+</section>
+
+<section id="s2" class="card hide">
+<h2>Check out</h2>
+<p class="mute">Leaving? Take a photo of the same spot.</p>
+<input type="file" id="f2" accept="image/*" capture="environment" class="hide">
+<button id="p2">Take check-out photo</button>
+<img id="i2" alt="Check-out photo" class="hide">
+<button id="n2" class="hide">Check my campsite</button>
+</section>
+
+<section id="s3" class="card hide">
+<h2>Result</h2>
+<div id="res" class="res"></div>
+<p class="mute" id="demo"></p>
+<a id="rep" class="btn hide" href="#">Report litter at this site</a>
+<button class="ghost" id="again">Start again</button>
+</section>
+</main>
+<script>
+// Set this to a server that returns {status:"clean"|"litter", confidence:0-1, reason:"..."}.
+// Keep API keys on the server, never in this file.
+const ANALYZE_ENDPOINT = "";
+const REPORT_EMAIL = "";
+const $=id=>document.getElementById(id);
+const st={before:null,after:null,pos:null};
+const pl=[...document.querySelectorAll('.pl')];
+function show(n){[0,1,2,3].forEach(i=>$('s'+i).classList.toggle('hide',i!==n));
+ [...$('steps').children].forEach((el,i)=>el.classList.toggle('on',i<=n));}
+function chk(){$('go').disabled=!(pl.every(c=>c.checked)&&$('consent').checked)}
+pl.concat($('consent')).forEach(c=>c.onchange=chk);
+function shrink(file){return new Promise(r=>{const im=new Image();im.onload=()=>{const s=Math.min(1,900/im.width),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',.7))};im.src=URL.createObjectURL(file)})}
+$('go').onclick=()=>show(1);
+$('p1').onclick=()=>$('f1').click();
+$('p2').onclick=()=>$('f2').click();
+$('f1').onchange=async e=>{if(!e.target.files[0])return;st.before=await shrink(e.target.files[0]);$('i1').src=st.before;$('i1').classList.remove('hide');
+ $('loc').textContent='Finding your location...';
+ navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>{st.pos={lat:+p.coords.latitude.toFixed(5),lng:+p.coords.longitude.toFixed(5)};$('loc').textContent='Location saved: '+st.pos.lat+', '+st.pos.lng;$('n1').classList.remove('hide')},()=>{$('loc').textContent='Location unavailable. You can still continue.';$('n1').classList.remove('hide')}):($('n1').classList.remove('hide'));};
+$('n1').onclick=()=>show(2);
+$('f2').onchange=async e=>{if(!e.target.files[0])return;st.after=await shrink(e.target.files[0]);$('i2').src=st.after;$('i2').classList.remove('hide');$('n2').classList.remove('hide')};
+async function analyze(){
+ if(ANALYZE_ENDPOINT){const r=await fetch(ANALYZE_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({before:st.before,after:st.after})});return r.json()}
+ return {demo:true,status:'clean',confidence:.8,reason:'Demo result. The AI comparison is not connected yet.'};
+}
+$('n2').onclick=async()=>{show(3);$('res').textContent='Checking...';
+ const r=await analyze(),bad=r.status==='litter';
+ $('res').className='res'+(bad?' bad':'');
+ $('res').innerHTML='<strong>'+(bad?'Litter found':'Site left clean')+'</strong><br>'+r.reason+'<br><span class="mute">Confidence: '+Math.round(r.confidence*100)+'%</span>';
+ $('demo').textContent=r.demo?'This result is a placeholder, not a real AI judgement.':'';
+ $('rep').classList.toggle('hide',!bad&&!r.demo);
+ const where=st.pos?st.pos.lat+','+st.pos.lng:'unknown';
+ $('rep').href='mailto:'+REPORT_EMAIL+'?subject='+encodeURIComponent('Amanah litter report')+'&body='+encodeURIComponent('Litter at https://maps.google.com/?q='+where+' (attach your photo to this email)');};
+$('again').onclick=()=>{st.before=st.after=st.pos=null;['i1','i2','n1','n2'].forEach(i=>$(i).classList.add('hide'));show(0)};
+show(0);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
